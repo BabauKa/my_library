@@ -1,0 +1,12 @@
+[project]
+name = "my-library-project"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "aiosqlite>=0.22.1",
+    "fastapi[standard]>=0.168.3",
+    "pytest>=9.2.0",
+    "sqlalchemy>=2.1.10",
+]
