@@ -16,9 +16,10 @@ new_async_session = async_sessionmaker(
 
 # Зависимость для FastAPI
 async def get_db():
-    async with new_async_session() as session:
+    # session.begin() берет на себя весь цикл жизни транзакции: commit, rollback
+    # new_async_session в конце закрывает саму сессию
+    async with new_async_session() as session, session.begin():
         yield session
-        await session.commit()
 
 # Аннотация типа для FastAPI
 SessionDep = Annotated[AsyncSession, Depends(get_db)]
