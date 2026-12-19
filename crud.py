@@ -4,7 +4,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.book import BookModel
-from schemas.books import BookAddSchema
+from schemas.books import BookAddSchema, BookUpdateSchema
 
 
 async def create_book(session: AsyncSession, book_data: BookAddSchema) -> BookModel:
@@ -30,6 +30,41 @@ async def create_book(session: AsyncSession, book_data: BookAddSchema) -> BookMo
 
     # Возврат объекта ORM модели BookModel
     return new_book
+
+async def update_book(
+    session: AsyncSession, 
+    book_id: int, 
+    book_data: BookAddSchema | BookUpdateSchema, # BookAddSchema для PUT-метода | BookUpdateSchema для PATCH-метода
+) -> BookModel | None:
+    """Функция обновляет данные в зависимости от вызываемого метода PUT | PATCH
+
+    Args:
+        session (AsyncSession): Активная асинхронная сессия
+        book_id (int): Идентификационный номер книги
+        book_data (BookAddSchema | BookUpdateSchema): Схема BookAddSchema для PUT-метода, схема BookUpdateSchema для PATCH метода
+
+    Returns:
+        BookModel | None: Объект ORM модели BookModel или ничего, если книги по такому id нет
+    """
+    # Быстрый поиск книги модели BookModel по ее id
+    result = await session.get(BookModel, book_id)
+    # Результат None? Вернуть None
+    if result is None:
+        return None
+
+    # exclude_unset=True - берет только те поля, которые явно переданы
+    update_dict = book_data.model_dump(exclude_unset=True)
+
+    # Объект, имя атрибута, новое значение
+    # Абсолютно одно и тоже
+    # setattr(result, "is_read", True)
+    # result.is_read = True
+    for key, value in update_dict.items():
+        setattr(result, key, value)
+
+    await session.flush()
+
+    return result
 
 async def get_book_by_id(session: AsyncSession, book_id: int) -> BookModel | None:
     """Функция поиска книги по id
