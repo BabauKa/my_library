@@ -1,6 +1,13 @@
 from fastapi import APIRouter, HTTPException, status
 
-from crud import create_book, get_book_by_id, get_book_by_title, get_books, update_book
+from crud import (
+    create_book,
+    delete_book,
+    get_book_by_id,
+    get_book_by_title,
+    get_books,
+    update_book,
+)
 from database import SessionDep
 from schemas.books import BookAddSchema, BookOutSchema, BookUpdateSchema
 
@@ -138,3 +145,27 @@ async def partial_update_book(
         )
 
     return BookOutSchema.model_validate(new_book_data)
+
+# По стандарту статус-код 204 не может иметь тела
+# Возвращать ничего не нужно!
+@book_router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_book_by_id(
+    session: SessionDep,
+    book_id: int,
+) -> None:
+    """Эндпоинт удаляет данные книги из базы данных по ее id
+
+    Args:
+        session (SessionDep): Активная асинхронная сессия
+        book_id (int): Идентификационный номер книги
+
+    Raises:
+        HTTPException: Книга с таким id не найдена в базе данных - статус-код 404 NOT FOUND
+    """
+    is_deleted = await delete_book(session, book_id)
+    
+    if is_deleted is False:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Книга с таким id {book_id!r} не найдена",
+        )
