@@ -1,6 +1,6 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 
-from crud import create_book, get_books
+from crud import create_book, get_book_by_id, get_book_by_title, get_books
 from database import SessionDep
 from schemas.books import BookAddSchema, BookOutSchema, BookUpdateSchema
 
@@ -8,6 +8,9 @@ book_router = APIRouter(
     prefix="/books",
     tags=["Книги"]
 )
+
+# NOTE: Если при наведение указан тип возвращаемого значения CoroutineType[Any, Any, Sequence[BookModel]]
+# То в таком случае нужно ставить await для распаковки корутины
 
 @book_router.post("", status_code=status.HTTP_201_CREATED)
 async def add_book(
@@ -26,3 +29,54 @@ async def add_book(
     # TODO: Добавить проверку на дубликаты
     new_book = await create_book(session, book_data)
     return BookOutSchema.model_validate(new_book)
+
+@book_router.get("", status_code=status.HTTP_200_OK)
+async def get_all_books(
+    session: SessionDep,
+    title: str | None = None,
+    limit: int | None = None,
+) -> list[BookOutSchema]:
+    """"Эндпоинт получает список всех книг с опциональной фильтрацией по названию и лимитом
+
+    Args:
+        session (SessionDep): Активная асинхронная сессия
+        title (str | None, optional): Подстрока для поиска по названию книги. По умолчанию `None`
+        limit (int | None, optional): Ограничение по количеству возвращаемых книг. По умолчанию `None`
+
+    Returns:
+        list[BookOutSchema]: Список Pydantic-схем книг для передачи клиенту в формате JSON
+    """
+    # Если название передано
+    if title:
+        all_books = await get_book_by_title(session, title, limit)
+    else:
+        all_books = await get_books(session, limit)
+    
+    return [BookOutSchema.model_validate(book) for book in all_books]
+
+@book_router.get("/{book_id}", status_code=status.HTTP_200_OK)
+async def get_book(
+    session: SessionDep,
+    book_id: int,
+) -> BookOutSchema:
+    """Эндпоинт получает конкретную книгу по ее id в БД
+
+    Args:
+        session (SessionDep): Активная асинхронная сессия
+        book_id (int): Идентификационный номер книги
+
+    Raises:
+        HTTPException: Книга с таким id не найдена в базе данных - статус-код 404 NOT FOUND
+
+    Returns:
+        BookOutSchema: Данные в формате JSON соответствующие Pydantic-схеме BookOutSchema
+    """
+    book = await get_book_by_id(session, book_id)
+
+    if book is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Книга с таким id {book_id!r} не найдена",
+        )
+    
+    return BookOutSchema.model_validate(book)
