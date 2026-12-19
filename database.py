@@ -18,6 +18,7 @@ new_async_session = async_sessionmaker(
 async def get_db():
     async with new_async_session() as session:
         yield session
+        await session.commit()
 
 # Аннотация типа для FastAPI
 SessionDep = Annotated[AsyncSession, Depends(get_db)]
