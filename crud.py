@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.book import BookModel
@@ -82,3 +82,32 @@ async def get_books(session: AsyncSession) -> Sequence[BookModel]:
     # Выражение разбито на два выражения
     result = await session.scalars(select(BookModel))
     return result.all()
+
+async def delete_book(session: AsyncSession, book_id: int) -> bool:
+    """Функция удаляет книгу по id
+
+    Args:
+        session (AsyncSession): Активная асинхронная сессия
+        book_id (int): Идентификационный номер книги
+
+    Returns:
+        bool: Подтверждение была ли книга действительна удалена (True) или ее не было в БД (False)
+    """
+    stmt = (
+        delete(BookModel)
+        .where(BookModel.id == book_id)
+        .returning(BookModel.id) # Возвращает id удаленного объекта или None
+    )
+    
+    # scalar предназначен только для запросов
+    # delete выполняется через execute
+    # При добавлении returning() возвращаются данные, поэтому scalar можно использовать
+
+    # Если книга с id=5 была в базе: SQLite удаляет строку и возвращает число 5
+    # Если книги с id=5 не было: SQLite вникого не удаляет и возвращает пустоту - запишется None
+    result = await session.scalar(stmt)
+    await session.flush()
+
+    # 5 is not None -> True
+    # None is not None -> False
+    return result is not None
