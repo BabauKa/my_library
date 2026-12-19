@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status
 
-from crud import create_book, get_book_by_id, get_book_by_title, get_books
+from crud import create_book, get_book_by_id, get_book_by_title, get_books, update_book
 from database import SessionDep
 from schemas.books import BookAddSchema, BookOutSchema, BookUpdateSchema
 
@@ -36,7 +36,7 @@ async def get_all_books(
     title: str | None = None,
     limit: int | None = None,
 ) -> list[BookOutSchema]:
-    """"Эндпоинт получает список всех книг с опциональной фильтрацией по названию и лимитом
+    """Эндпоинт получает список всех книг с опциональной фильтрацией по названию и лимитом
 
     Args:
         session (SessionDep): Активная асинхронная сессия
@@ -80,3 +80,61 @@ async def get_book(
         )
     
     return BookOutSchema.model_validate(book)
+
+@book_router.put("/{book_id}", status_code=status.HTTP_200_OK)
+async def complete_update_book(
+    session: SessionDep,
+    book_data: BookAddSchema, # Для PUT-метода используется Pydantic-схема cо всеми обязательными полями
+    book_id: int,
+) -> BookOutSchema:
+    """Эндпоинт полностью изменяет данные книги через входящую в нее Pydantic-схему
+
+    Args:
+        session (SessionDep): Активная асинхронная сессия
+        book_data (BookAddSchema): Данные в формате JSON соответствующие Pydantic-схеме BookAddSchema
+        book_id (int): Идентификационный номер книги
+
+    Raises:
+        HTTPException: Книга с таким id не найдена в базе данных - статус-код 404 NOT FOUND
+
+    Returns:
+        BookOutSchema: Данные в формате JSON соответствующие Pydantic-схеме BookOutSchema
+    """
+    new_book_data = await update_book(session, book_id, book_data)
+
+    if new_book_data is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Книга с таким id {book_id!r} не найдена",
+        )
+
+    return BookOutSchema.model_validate(new_book_data)
+
+@book_router.patch("/{book_id}", status_code=status.HTTP_200_OK)
+async def partial_update_book(
+    session: SessionDep,
+    book_data: BookUpdateSchema,
+    book_id: int,
+) -> BookOutSchema:
+    """Эндпоинт частично изменяет данные книги через входящую в нее Pydantic-схему
+
+    Args:
+        session (SessionDep): Активная асинхронная сесия
+        book_data (BookUpdateSchema): Данные в формате JSON соответствующие Pydantic-схеме BookUpdateSchema
+        book_id (int): Идентификационный номер книги
+
+    Raises:
+        HTTPException: Книга с таким id не найдена в базе данных - статус-код 404 NOT FOUND
+
+    Returns:
+        BookOutSchema: Данные в формате JSON соответствующие Pydantic-схеме BookOutSchema
+    """
+    new_book_data = await update_book(session, book_id, book_data)
+    
+    if new_book_data is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Книга с таким id {book_id!r} не найдена",
+        )
+
+    return BookOutSchema.model_validate(new_book_data)

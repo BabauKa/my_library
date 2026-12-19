@@ -53,7 +53,8 @@ async def update_book(
         return None
 
     # exclude_unset=True - берет только те поля, которые явно переданы
-    update_dict = book_data.model_dump(exclude_unset=True)
+    # exclude_none=True - Поля с None (null) не попадут в update_dict
+    update_dict = book_data.model_dump(exclude_unset=True, exclude_none=True)
 
     # Объект, имя атрибута, новое значение
     # Абсолютно одно и тоже
