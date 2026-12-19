@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.book import BookModel
+from models.books import BookModel
 from schemas.books import BookAddSchema, BookUpdateSchema
 
 
@@ -78,7 +78,7 @@ async def get_book_by_id(session: AsyncSession, book_id: int) -> BookModel | Non
     """
     # Быстрый поиск книги модели BookModel по ее id
     result = await session.get(BookModel, book_id)
-    
+
     return result
 
 async def get_book_by_title(session: AsyncSession, title: str, limit: int | None = None) -> Sequence[BookModel]:
