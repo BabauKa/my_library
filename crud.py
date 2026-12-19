@@ -4,7 +4,32 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.book import BookModel
+from schemas.books import BookAddSchema
 
+
+async def create_book(session: AsyncSession, book_data: BookAddSchema) -> BookModel:
+    """Функция создание книги с заполнением информацией о ней в базу данных
+
+    Args:
+        session (AsyncSession): Активная асинхронная сессия
+        book_data (BookAddSchema): Данные, соответствующие схеме BookAddSchema
+
+    Returns:
+        BookModel: Объект ORM модели BookModel
+    """
+    # Из Pydantic схемы в словарь
+    book_dict = book_data.model_dump()
+
+    # Распаковка словаря в модель BookModel
+    new_book = BookModel(**book_dict)
+
+    # Добавление в очередь на транзакцию
+    session.add(new_book)
+    # Промежуточная фиксация
+    await session.flush()
+
+    # Возврат объекта ORM модели BookModel
+    return new_book
 
 async def get_book_by_id(session: AsyncSession, book_id: int) -> BookModel | None:
     """Функция поиска книги по id
