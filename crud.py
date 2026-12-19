@@ -87,7 +87,7 @@ async def get_book_by_title(session: AsyncSession, title: str, limit: int | None
     Args:
         session (AsyncSession): Активная асинхронная сессия
         title (str): Название книги
-        limit (int | None): Ограничение на вывод количества книг
+        limit (int | None): Ограничение на вывод количества книг. По умолчанию `None`
 
     Returns:
         Sequence[BookModel]: Коллекция объектов BookModel
@@ -104,18 +104,25 @@ async def get_book_by_title(session: AsyncSession, title: str, limit: int | None
     result = await session.scalars(stmt)
     return result.all()
 
-async def get_books(session: AsyncSession) -> Sequence[BookModel]:
-    """Функция получения всех доступных книг
+async def get_books(session: AsyncSession, limit: int | None = None) -> Sequence[BookModel]:
+    """Функция возвращает все книги или ограниченное количество при установленной аргументе `limit`
 
     Args:
         session (AsyncSession): Активная асинхронная сессия
+        limit (int | None, optional): Ограничение на вывод количества книг. По умолчанию `None`
 
     Returns:
         Sequence[BookModel]: Коллекция объектов BookModel
     """
+    stmt = select(BookModel)
+
+    if limit:
+        stmt = stmt.limit(limit)
+
     # Точка .all имеет более высокий приоритет, чем await
-    # Выражение разбито на два выражения
-    result = await session.scalars(select(BookModel))
+    # Выражение разбито на две части
+    result = await session.scalars(stmt)
+
     return result.all()
 
 async def delete_book(session: AsyncSession, book_id: int) -> bool:
