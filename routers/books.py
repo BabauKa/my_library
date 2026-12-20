@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 
 from crud import (
     create_book,
@@ -30,11 +31,28 @@ async def add_book(
         session (SessionDep): Активная асинхронная сессия
         book_data (BookAddSchema): Данные в формате JSON соответствующие Pydantic-схеме BookAddSchema
 
+    Raises:
+        HTTPException: Книга с таким названием и автором уже существует в БД - статус-код 409 CONFLICT
+
     Returns:
         BookOutSchema: Данные в формате JSON соответствующие Pydantic-схеме BookOutSchema
     """
-    # TODO: Добавить проверку на дубликаты
-    new_book = await create_book(session, book_data)
+    # Если при добавлении книги обнаружится, что нарушена уникальность
+    # SQLAlchemy выбросит исключение IntegrityError
+    try:
+        new_book = await create_book(session, book_data)
+    except IntegrityError as err:
+        # "from err" явно связывает исходную ошибку БД с HTTPException,
+        # сохраняя первопричину в логах вместо сообщения о случайном сбое при обработке
+        # "from None" нужен для того, чтобы скрыть намеренно чувствительные данные
+        # Например, SQL-запрос с паролем
+        # Изначально исклюение IntegrityError, потом поднимается HTTPException
+        # И явно уточняется, что одна ошибка перетекла в другую (не случайный сбой)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Книга {book_data.title!r} автора {book_data.author!r} уже добавлена в библиотеку",
+        ) from err
+
     return BookOutSchema.model_validate(new_book)
 
 @book_router.get("", status_code=status.HTTP_200_OK)
