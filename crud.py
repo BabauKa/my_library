@@ -95,11 +95,10 @@ async def get_book_by_title(session: AsyncSession, title: str, limit: int | None
     """
     # Поиск по подстрочке, которая содержит title
     # Могут быть проблемы с кириллицей
-    # TODO: Унифицировать title к единому виду - lowercase
     stmt = select(BookModel).where(BookModel.title.ilike(f"%{title}%"))
 
     # Если лимит указан - добавить к запросу
-    if limit:
+    if limit is not None:
         stmt = stmt.limit(limit)
 
     result = await session.scalars(stmt)
@@ -117,7 +116,7 @@ async def get_books(session: AsyncSession, limit: int | None = None) -> Sequence
     """
     stmt = select(BookModel)
 
-    if limit:
+    if limit is not None:
         stmt = stmt.limit(limit)
 
     # Точка .all имеет более высокий приоритет, чем await
