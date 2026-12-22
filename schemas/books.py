@@ -1,6 +1,7 @@
+from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 # Алиас или аннотированный тип
 # Алиас для очистки и нормализации строк
@@ -16,6 +17,23 @@ CleanStr = Annotated[
 
 class BookAddSchema(BaseModel):
     """Схема валидации книги при добавлении в БД"""
+
+    @field_validator("year")
+    @classmethod
+    # В сигнатуре int, потому что валидация будет "после" (mode="after")
+    # То есть не придет абсолютно любые сырые данные
+    def validate_year(cls, value: int) -> int:
+        # Текущий год
+        current_year = datetime.now().year
+
+        if value > datetime.now().year:
+            # Исключение внутри валидатора Pydantic автоматически перехватывается
+            # и превращается в ответ FastAPI со статусом 422 Unprocessable Entity
+            # с текстом ошибки, который указан в ValueError
+            raise ValueError(f"Указанный год издания {value} не может быть больше текущего ({current_year})")
+
+        return value
+
     title: CleanStr # Название книги
     author: CleanStr # Автор книги
     year: int = Field(ge=0, le=9999) # Год издания
@@ -24,6 +42,23 @@ class BookAddSchema(BaseModel):
 
 class BookUpdateSchema(BaseModel):
     """Схема валидации книги при обновлении данных в БД"""
+
+    @field_validator("year")
+    @classmethod
+    # В сигнатуре int, потому что валидация будет "после" (mode="after")
+    # То есть не придет абсолютно любые сырые данные
+    def validate_year(cls, value: int) -> int:
+        # Текущий год
+        current_year = datetime.now().year
+
+        if value > datetime.now().year:
+            # Исключение внутри валидатора Pydantic автоматически перехватывается
+            # и превращается в ответ FastAPI со статусом 422 Unprocessable Entity
+            # с текстом ошибки, который указан в ValueError
+            raise ValueError(f"Указанный год издания {value} не может быть больше текущего ({current_year})")
+
+        return value
+
     title: CleanStr | None = None # Название книги
     author: CleanStr | None = None # Автор книги
     year: int | None = Field(default=None, ge=0, le=9999) # Год издания
