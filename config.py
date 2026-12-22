@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     # === Настройки FastAPI
     TITLE: str = "My Library"
     DESCRIPTION: str = "Личная библиотека прочтенных или начатых книг"
-    VERSION: str = "1.0.0"
+    VERSION: str = "1.1.0"
     DOCS_URL: str | None = "/docs"
     REDOC_URL: str | None = "/redoc"
 
