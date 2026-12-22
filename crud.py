@@ -82,39 +82,50 @@ async def get_book_by_id(session: AsyncSession, book_id: int) -> BookModel | Non
 
     return result
 
-async def get_book_by_title(session: AsyncSession, title: str, limit: int | None = None) -> Sequence[BookModel]:
-    """Поиск книг по названию содержающую строчку/название `title`
+async def get_books(
+    session: AsyncSession,
+    *, # keyword-only. Нужно указывать необязательные параметры явно по имени
+    title: str | None = None,
+    limit: int | None = None,
+    offset: int | None = None,
+    is_read: bool | None = None,
+) -> Sequence[BookModel]:
+    """Функция возвращает все книги с возможностью фильтрации и пагинации
 
     Args:
         session (AsyncSession): Активная асинхронная сессия
-        title (str): Название книги
-        limit (int | None): Ограничение на вывод количества книг. По умолчанию `None`
+        title (str | None, optional): Название книги. По умолчанию `None`
+        limit (int | None, optional): Ограничение на вывод количества книг. По умолчанию `None`
+        offset (int | None, optional): Пропуск указанного количества строк. По умолчанию `None`
+        is_read (bool | None, optional): Фильтр по статусу прочтения. По умолчанию `None`
 
     Returns:
         Sequence[BookModel]: Коллекция объектов BookModel
-    """
+    """    
+    stmt = select(BookModel)
+
     # Поиск по подстрочке, которая содержит title
     # Могут быть проблемы с кириллицей
-    stmt = select(BookModel).where(BookModel.title.ilike(f"%{title}%"))
+    if title is not None:
+        stmt = stmt.where(BookModel.title.ilike(f"%{title.strip()}%"))
 
-    # Если лимит указан - добавить к запросу
-    if limit is not None:
-        stmt = stmt.limit(limit)
+    # Сработает два сценария, вместо трех, если была указана инструкция: if is_read
+    # is_read = True -> WHERE is_read = True
+    # is_read = False -> WHERE is_read = False
+    if is_read is not None:
+        # Эквивалентно BookModel.is_read == is_read
+        stmt = stmt.where(BookModel.is_read.is_(is_read))
 
-    result = await session.scalars(stmt)
-    return result.all()
+    # Сортировка
+    # SQLite не гарантирует сортировку по порядку, особенно по id
+    # Поэтому БД нужно явно указать сортировку
+    stmt = stmt.order_by(BookModel.id)
 
-async def get_books(session: AsyncSession, limit: int | None = None) -> Sequence[BookModel]:
-    """Функция возвращает все книги или ограниченное количество при установленной аргументе `limit`
-
-    Args:
-        session (AsyncSession): Активная асинхронная сессия
-        limit (int | None, optional): Ограничение на вывод количества книг. По умолчанию `None`
-
-    Returns:
-        Sequence[BookModel]: Коллекция объектов BookModel
-    """
-    stmt = select(BookModel)
+    # offset - это пропуск указанного количества строк
+    # Например, для получения строк с 21 по 30 (пропустить первые 20)
+    # нужно задать значение offset(20)
+    if offset is not None:
+        stmt = stmt.offset(offset)
 
     if limit is not None:
         stmt = stmt.limit(limit)

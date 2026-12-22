@@ -5,7 +5,6 @@ from crud import (
     create_book,
     delete_book,
     get_book_by_id,
-    get_book_by_title,
     get_books,
     update_book,
 )
@@ -60,6 +59,8 @@ async def get_all_books(
     session: SessionDep,
     title: str | None = None,
     limit: int | None = None,
+    offset: int | None = None,
+    is_read: bool | None = None,
 ) -> list[BookOutSchema]:
     """Эндпоинт получает список всех книг с опциональной фильтрацией по названию и лимитом
 
@@ -67,15 +68,19 @@ async def get_all_books(
         session (SessionDep): Активная асинхронная сессия
         title (str | None, optional): Подстрока для поиска по названию книги. По умолчанию `None`
         limit (int | None, optional): Ограничение по количеству возвращаемых книг. По умолчанию `None`
+        offset (int | None, optional): Пропуск указанного количества строк. По умолчанию `None`
+        is_read (bool | None, optional): Фильтр по статусу прочтения. По умолчанию `None`
 
     Returns:
         list[BookOutSchema]: Список Pydantic-схем книг для передачи клиенту в формате JSON
     """
-    # Если название передано
-    if title:
-        all_books = await get_book_by_title(session, title, limit)
-    else:
-        all_books = await get_books(session, limit)
+    all_books = await get_books(
+        session,
+        title=title,
+        limit=limit,
+        offset=offset,
+        is_read=is_read
+    )
     
     return [BookOutSchema.model_validate(book) for book in all_books]
 
