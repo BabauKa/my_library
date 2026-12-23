@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -21,4 +23,11 @@ class BookModel(Base):
     author: Mapped[str]                                     # Автор книги
     year: Mapped[int]                                       # Год издания
     pages: Mapped[int]                                      # Количество страниц
-    is_read: Mapped[bool] = mapped_column(default=False)    # Статус прочитан или нет# 
+    is_read: Mapped[bool] = mapped_column(default=False)    # Статус прочитан или нет
+
+    # Технические поля. Для отладки
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
+    updated_at: Mapped[datetime] = mapped_column(
+        default=lambda: datetime.now(UTC), # lambda генерирует время в момент обращения к БД
+        onupdate=lambda: datetime.now(UTC), # UTC - привязывает к часовому поясу, а не к локальному времени
+    )
