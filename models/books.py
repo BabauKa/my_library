@@ -31,3 +31,20 @@ class BookModel(Base):
         default=lambda: datetime.now(UTC), # lambda генерирует время в момент обращения к БД
         onupdate=lambda: datetime.now(UTC), # UTC - привязывает к часовому поясу, а не к локальному времени
     )
+
+    # Техническое (строковое) представление для отладки
+    # Из-за отсутствия __str__, Python сам подставит __repr__: str(экземпляр)
+    def __repr__(self) -> str:
+        return (
+            # Применяется неявная конкатенация строк
+            "<BookModel: "
+            f"id={self.id}, "
+            f"title={self.title!r}, "
+            f"author={self.author!r}, "
+            f"year={self.year}, "
+            f"pages={self.pages}, "
+            f"is_read={self.is_read}, "
+            f"created_at={self.created_at!r}, "
+            f"updated_at={self.updated_at!r}"
+            ">"
+        )
