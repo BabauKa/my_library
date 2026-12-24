@@ -7,7 +7,9 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 from config import settings
-from models.books import Base
+from models.base import Base
+from models.books import BookModel  # noqa: F401 ! Для правильной миграции
+from models.genres import GenreModel  # noqa: F401 ! Для правильной миграции
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
