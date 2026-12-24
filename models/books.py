@@ -1,12 +1,33 @@
+from __future__ import annotations
+
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import UniqueConstraint
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import ForeignKey, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from models.base import Base
 
-# Базовый класс, от которого наследуются остальные модели
-class Base(DeclarativeBase):
-    pass
+if TYPE_CHECKING:
+    from models.genres import GenreModel
+
+# Объяснение про:
+# from __future__ import annotations
+# if TYPE_CHECKING:
+#    from models.genres import GenreModel
+#
+# Проблема циклического импорта: для правильной аннотации типа нужно сделать перекрестный импорт,
+# чтобы каждая из моделей узнали о существование друг друга. Однако, ни один из файлов не может
+# до конца загрузиться раньше другого -> ImportError
+
+# Для IDE, линтера, статического анализатора создается подсказка, чтобы они заглянули в соседний файл
+# через TYPE_CHECKING для автодоплнения и проверки типов. При этом КОД НЕ ВЫПОЛНЯЕТСЯ ПРИ ЗАПУСКЕ
+
+# Для интерпретатора прописывается from __future__ import annotations, что откладывает вычисление типов,
+# превращая их в обычные строки, чтобы Python не упал с ошибкой -> NameError
+
+# SQLAlchemy, когда все файлы загружены, берет строковые имена, находит соответствутющие классы в общем реесте
+# и настраивает связи между таблицами (relationships)
 
 # Модель таблицы книги
 class BookModel(Base):
@@ -24,6 +45,17 @@ class BookModel(Base):
     year: Mapped[int]                                       # Год издания
     pages: Mapped[int]                                      # Количество страниц
     is_read: Mapped[bool] = mapped_column(default=False)    # Статус прочитан или нет
+
+    # Для связи таблиц указывается внешний ключ таблица.связь (genres.id) (Связь внутри SQL-таблиц)
+    # Внешний ключ в БД называется ограничением, потому что не просто соединяет таблицы,
+    # а жестко ограничивает запись несуществующих или несогласованных данных
+    # Поэтому при пересборке таблицы SQLite без параметра name=, дает ему None,
+    # А Alembic требует, чтобы у каждого ограничения было имя
+    genre_id: Mapped[int | None] = mapped_column(ForeignKey("genres.id", name="fk_books_genre_id_genres"))
+    # У книги может быть только один жанр - поэтому GenreModel без list (Или его вовсе нет None)
+    # Поле genre вернет либо один объект GenreModel, либо None
+    # (Связь внутри ORM)
+    genre: Mapped[GenreModel | None] = relationship(back_populates="books")
 
     # Технические поля. Для отладки
     created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
