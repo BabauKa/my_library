@@ -4,7 +4,26 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.genres import GenreModel
+from schemas.genres import GenreAddSchema
 
+
+async def create_genre(session: AsyncSession, genre_data: GenreAddSchema) -> GenreModel:
+    """Функция создания жанра с заполнением информации о нем и внесение в базу данных
+
+    Args:
+        session (AsyncSession): Активная асинхронная сессия
+        genre_data (GenreAddSchema): Данные, соответствующие схеме GenreAddSchema
+
+    Returns:
+        GenreModel: Объект ORM модели GenreModel
+    """
+    genre_dict = genre_data.model_dump()
+    new_genre = GenreModel(**genre_dict)
+
+    session.add(new_genre)
+    await session.flush()
+
+    return new_genre
 
 async def get_genre_by_id(session: AsyncSession, genre_id: int) -> GenreModel | None:
     """Функция поиска жанра по id
