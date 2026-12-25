@@ -1,0 +1,54 @@
+from collections.abc import Sequence
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from models.genres import GenreModel
+
+
+async def get_genre_by_id(session: AsyncSession, genre_id: int) -> GenreModel | None:
+    """Функция поиска жанра по id
+
+    Args:
+        session (AsyncSession): Активная асинхронная сессия
+        genre_id (int): Идентификационный номер жанра
+
+    Returns:
+        GenreModel | None: Вернет объект модели GenreModel или None, если результат не был найден
+    """
+    result = await session.get(GenreModel, genre_id)
+
+    return result
+
+async def get_genre_by_title(session: AsyncSession, title: str) -> GenreModel | None:
+    """Функция поиска жанра по его точному наименованию жанра
+
+    Args:
+        session (AsyncSession): Активная асинхронная сессия
+        title (str): Наименование жанра
+
+    Returns:
+        GenreModel | None: Вернет объект модели GenreModel или None, если результат не был найден
+    """
+    # В случае с жанром требуется именно точное совпадение, чем у книг
+    # поиск по подстроке не подходит
+    stmt = select(GenreModel).where(GenreModel.title == title)
+
+    result = await session.scalar(stmt)
+    return result
+
+async def get_all_genres(session: AsyncSession) -> Sequence[GenreModel]:
+    """Функция полученя всех доступных жанров в базе данных
+
+    Args:
+        session (AsyncSession): Активная асинхронная сессия
+
+    Returns:
+        Sequence[GenreModel]: Коллекция объектов GenreModel
+    """
+    # Сортировка по наименованию жанра
+    stmt = select(GenreModel).order_by(GenreModel.title)
+    
+    result = await session.scalars(stmt)
+
+    return result.all()
