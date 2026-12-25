@@ -1,0 +1,63 @@
+from fastapi import APIRouter, HTTPException, status
+
+from crud.genres import (
+    create_genre,
+    delete_genre,
+    get_all_genres,
+    get_genre_by_id,
+    get_genre_by_title,
+)
+from database import SessionDep
+from schemas.genres import GenreAddSchema, GenreOutSchema
+
+genre_router = APIRouter(
+    prefix="/genres",
+    tags=["Жанры"],
+)
+
+@genre_router.get("", status_code=status.HTTP_200_OK)
+async def get_genres(session: SessionDep, title: str | None = None) -> list[GenreOutSchema]:
+    """Эндпоинт получает список всех жанров или конкретного, если передан параметр `title=`
+
+    Args:
+        session (SessionDep): Активная асинхронная сессия
+        title (str | None, optional): Наименование жанра. По умолчанию `None`
+
+    Returns:
+        list[GenreOutSchema]: Список Pydantic-схем жанров для передачи клиенту в формате JSON
+    """
+    # Если название жанра передано -> отдается один жанр
+    if title is not None:
+        # Приведение к нижнему регистру, так как в базе хранится именно в таком формате
+        genre = await get_genre_by_title(session, title.strip().lower())
+        
+        return [GenreOutSchema.model_validate(genre)] if genre else []
+
+    # Название жанра не передано -> отдаются все элементы целиком
+    all_genres = await get_all_genres(session)
+
+    return [GenreOutSchema.model_validate(genre) for genre in all_genres]
+
+@genre_router.get("/{genre_id}", status_code=status.HTTP_200_OK)
+async def get_genre(session: SessionDep, genre_id: int) -> GenreOutSchema:
+    """Эндпоинт получает конкретный жанр по его id в БД
+
+    Args:
+        session (SessionDep): Активная асинхронная сессия
+        genre_id (int): Идентификационный номер жанра
+
+    Raises:
+        HTTPException: Жанр с таким id не найден в базе данных - статус-код 404 NOT FOUND
+
+    Returns:
+        GenreOutSchema: Данные в формате JSON соответствующие Pydantic-схеме GenreOutSchema
+    """
+    genre = await get_genre_by_id(session, genre_id)
+
+    if genre is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Жанр с таким ID {genre_id} не найден",
+        )
+
+    return GenreOutSchema.model_validate(genre)
