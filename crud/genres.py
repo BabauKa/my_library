@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.genres import GenreModel
@@ -52,3 +52,24 @@ async def get_all_genres(session: AsyncSession) -> Sequence[GenreModel]:
     result = await session.scalars(stmt)
 
     return result.all()
+
+async def delete_genre(session: AsyncSession, genre_id: int) -> bool:
+    """Функция удаляет жанр по его id
+
+    Args:
+        session (AsyncSession): Активная асинхронная сессия
+        genre_id (int): Идентификационный номер жанра
+
+    Returns:
+        bool: Подтверждение был ли жанр действительно удален (True) или его не было в БД (False)
+    """    
+    stmt = (
+        delete(GenreModel)
+        .where(GenreModel.id == genre_id)
+        .returning(GenreModel.id) # Возвращает id удаленного объекта или None
+    )
+
+    result = await session.scalar(stmt)
+    await session.flush()
+
+    return result is not None
