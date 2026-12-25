@@ -51,7 +51,7 @@ class BookModel(Base):
     # а жестко ограничивает запись несуществующих или несогласованных данных
     # Поэтому при пересборке таблицы SQLite без параметра name=, дает ему None,
     # А Alembic требует, чтобы у каждого ограничения было имя
-    genre_id: Mapped[int | None] = mapped_column(ForeignKey("genres.id", name="fk_books_genre_id_genres"))
+    genre_id: Mapped[int | None] = mapped_column(ForeignKey("genres.id", name="fk_books_genre_id_genres", ondelete="SET NULL"))
     # У книги может быть только один жанр - поэтому GenreModel без list (Или его вовсе нет None)
     # Поле genre вернет либо один объект GenreModel, либо None
     # (Связь внутри ORM)
