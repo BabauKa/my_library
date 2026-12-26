@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 
 from crud.genres import (
     create_genre,
@@ -14,6 +15,30 @@ genre_router = APIRouter(
     prefix="/genres",
     tags=["Жанры"],
 )
+
+@genre_router.post("", status_code=status.HTTP_201_CREATED)
+async def add_genre(session: SessionDep, genre_data: GenreAddSchema) -> GenreOutSchema:
+    """Эндпоинт добавляет новый жанр в базу данных
+
+    Args:
+        session (SessionDep): Активная асинхронная сессия
+        genre_data (GenreAddSchema): Данные в формате JSON соответствующие Pydantic-схеме GenreAddSchema
+
+    Raises:
+        HTTPException: Жанр с таким названием существует в базе данных - статус-код 409 CONFLICT
+
+    Returns:
+        GenreOutSchema: Данные в формате JSON соответствующие Pydantic-схеме GenreOutSchema
+    """    
+    try:
+        new_genre = await create_genre(session, genre_data)
+    except IntegrityError as err:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Данный жанр {genre_data.title} уже добавлен в библиотеку"
+        ) from err
+
+    return GenreOutSchema.model_validate(new_genre)
 
 @genre_router.get("", status_code=status.HTTP_200_OK)
 async def get_genres(session: SessionDep, title: str | None = None) -> list[GenreOutSchema]:
@@ -40,7 +65,7 @@ async def get_genres(session: SessionDep, title: str | None = None) -> list[Genr
 
 @genre_router.get("/{genre_id}", status_code=status.HTTP_200_OK)
 async def get_genre(session: SessionDep, genre_id: int) -> GenreOutSchema:
-    """Эндпоинт получает конкретный жанр по его id в БД
+    """Эндпоинт получает конкретный жанр по его id в базу данных
 
     Args:
         session (SessionDep): Активная асинхронная сессия
