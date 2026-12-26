@@ -61,3 +61,22 @@ async def get_genre(session: SessionDep, genre_id: int) -> GenreOutSchema:
         )
 
     return GenreOutSchema.model_validate(genre)
+
+@genre_router.delete("/{genre_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_genre_by_id(session: SessionDep, genre_id: int) -> None:
+    """Эндпоинт удаляет данные жанра из базы данных по его id
+
+    Args:
+        session (SessionDep): Активная асинхронная сессия
+        genre_id (int): Идентификационный номер жанра
+
+    Raises:
+        HTTPException: Жанр с таким id не найден в базе данных - статус-код 404 NOT FOUND
+    """    
+    is_deleted = await delete_genre(session, genre_id)
+
+    if is_deleted is False:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Жанр с таким id {genre_id!r} не найден",
+        )
