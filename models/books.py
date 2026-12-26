@@ -76,6 +76,7 @@ class BookModel(Base):
             f"year={self.year}, "
             f"pages={self.pages}, "
             f"is_read={self.is_read}, "
+            f"genre_id={self.genre_id}, "
             f"created_at={self.created_at!r}, "
             f"updated_at={self.updated_at!r}"
             ">"

@@ -11,3 +11,6 @@ wheels/
 
 # Database
 database.db
+
+# Вспомогательное
+ideas.md
