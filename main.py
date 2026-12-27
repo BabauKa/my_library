@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from config import settings
 from database import engine
 from routers.books import book_router
+from routers.genres import genre_router
 
 
 # Работает при жизненном цикле FastAPI
@@ -32,6 +33,7 @@ app = FastAPI(
 
 # Подключенные роутеры
 app.include_router(book_router)
+app.include_router(genre_router)
 
 @app.get("/")
 def check_health():
