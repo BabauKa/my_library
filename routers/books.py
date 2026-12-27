@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import IntegrityError
 
 from crud.books import (
@@ -10,6 +11,7 @@ from crud.books import (
 )
 from database import SessionDep
 from schemas.books import BookAddSchema, BookOutSchema, BookUpdateSchema
+from utils import book_to_csv
 
 book_router = APIRouter(
     prefix="/books",
@@ -83,6 +85,32 @@ async def get_all_books(
     )
     
     return [BookOutSchema.model_validate(book) for book in all_books]
+
+# Эндпоинт ставится выше /{book_id}, иначе FastAPI примет "export" за {book_id}
+# и выдаст ошибку, попытавшись привести "export" к типу int
+@book_router.get("/export", status_code=status.HTTP_200_OK)
+async def export_book_data(session: SessionDep) -> StreamingResponse:
+    """Эндпоинт получает список всех книг, формирует csv-файл и отправляет его клиенту
+
+    Args:
+        session (SessionDep): Активная асинхронная сессия
+
+    Returns:
+        StreamingResponse: Потоковый HTTP-ответ с CSV-файлом для скачивания
+    """
+    # Получение всех книг
+    all_books = await get_books(session)
+
+    # Запись книг в csv-файл
+    csv_data = book_to_csv(all_books)
+
+    return StreamingResponse(
+        content=csv_data, # Что отдаем
+        media_type="text/csv", # В каком формате
+        headers={ # Указание браузеру: это файл с названием my_library.csv, который нужно сохранить, а не показать
+            "Content-Disposition": 'attachment; filename="my_library.csv"'
+        },
+    )
 
 @book_router.get("/{book_id}", status_code=status.HTTP_200_OK)
 async def get_book(
