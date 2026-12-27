@@ -158,7 +158,13 @@ async def complete_update_book(
     Returns:
         BookOutSchema: Данные в формате JSON соответствующие Pydantic-схеме BookOutSchema
     """
-    new_book_data = await update_book(session, book_id, book_data)
+    try:
+        new_book_data = await update_book(session, book_id, book_data)
+    except IntegrityError as err:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Книга {book_data.title!r} автора {book_data.author!r} уже добавлена в библиотеку",
+        ) from err
 
     if new_book_data is None:
         raise HTTPException(
@@ -187,7 +193,13 @@ async def partial_update_book(
     Returns:
         BookOutSchema: Данные в формате JSON соответствующие Pydantic-схеме BookOutSchema
     """
-    new_book_data = await update_book(session, book_id, book_data)
+    try:
+        new_book_data = await update_book(session, book_id, book_data)
+    except IntegrityError as err:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Книга с таким названием и автором уже существует в библиотеке",
+        ) from err
     
     if new_book_data is None:
         raise HTTPException(
