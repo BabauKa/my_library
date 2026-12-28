@@ -5,6 +5,8 @@ from io import StringIO
 from models.books import BookModel
 
 
+# Здесь асинхронность не нужна, так как процесс происходит на стороне сервера, а значит
+# задействован процессор и оперативная память
 def book_to_csv(books: Sequence[BookModel]) -> StringIO:
     """Функция формирует CSV-файл в оперативной памяти из коллекции объектов BookModel
 
