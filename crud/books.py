@@ -2,6 +2,7 @@ from collections.abc import Sequence
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from models.books import BookModel
 from schemas.books import BookAddSchema, BookUpdateSchema
@@ -27,6 +28,9 @@ async def create_book(session: AsyncSession, book_data: BookAddSchema) -> BookMo
     session.add(new_book)
     # Промежуточная фиксация
     await session.flush()
+    # Обновление делается, чтобы подтянуть модель жанров, если у книги
+    # она присутствует
+    await session.refresh(new_book, attribute_names=["genre"])
 
     # Возврат объекта ORM модели BookModel
     return new_book
@@ -64,6 +68,7 @@ async def update_book(
         setattr(result, key, value)
 
     await session.flush()
+    await session.refresh(result, attribute_names=["genre"])
 
     return result
 
@@ -78,7 +83,13 @@ async def get_book_by_id(session: AsyncSession, book_id: int) -> BookModel | Non
         BookModel | None: Вернет объект модели BookModel или None, если результат не был найден
     """
     # Быстрый поиск книги модели BookModel по ее id
-    result = await session.get(BookModel, book_id)
+    # Загрузка поля genre через selectinload, чтобы SQLAlchemy не делал тихие запросы в БД,
+    # иначе при асинхронном коде может упасть ошибка
+    result = await session.get(
+        BookModel,
+        book_id,
+        options=[selectinload(BookModel.genre)],
+    )
 
     return result
 
@@ -89,6 +100,7 @@ async def get_books(
     limit: int | None = None,
     offset: int | None = None,
     is_read: bool | None = None,
+    genre_id: int | None = None,
 ) -> Sequence[BookModel]:
     """Функция возвращает все книги с возможностью фильтрации и пагинации
 
@@ -102,7 +114,7 @@ async def get_books(
     Returns:
         Sequence[BookModel]: Коллекция объектов BookModel
     """    
-    stmt = select(BookModel)
+    stmt = select(BookModel).options(selectinload(BookModel.genre))
 
     # Поиск по подстрочке, которая содержит title
     # Могут быть проблемы с кириллицей
@@ -115,6 +127,10 @@ async def get_books(
     if is_read is not None:
         # Эквивалентно BookModel.is_read == is_read
         stmt = stmt.where(BookModel.is_read.is_(is_read))
+
+    # Фильтр по жанрам
+    if genre_id is not None:
+        stmt = stmt.where(BookModel.genre_id == genre_id)
 
     # Сортировка
     # SQLite не гарантирует сортировку по порядку, особенно по id

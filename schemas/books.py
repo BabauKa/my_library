@@ -3,6 +3,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from schemas.genres import GenreOutSchema
+
 # Алиас или аннотированный тип
 # Алиас для очистки и нормализации строк
 CleanStr = Annotated[
@@ -39,6 +41,7 @@ class BookAddSchema(BaseModel):
     year: int = Field(ge=0, le=9999) # Год издания
     pages: int = Field(ge=1, le=9999) # Количество страниц
     is_read: bool = False # Статус прочтения
+    genre_id: int | None = Field(default=None, ge=1) # id жанра
 
 class BookUpdateSchema(BaseModel):
     """Схема валидации книги при обновлении данных в БД"""
@@ -64,6 +67,7 @@ class BookUpdateSchema(BaseModel):
     year: int | None = Field(default=None, ge=0, le=9999) # Год издания
     pages: int | None = Field(default=None, ge=1, le=9999) # Количество страниц
     is_read: bool | None = None # Статус прочтения
+    genre_id: int | None = Field(default=None, ge=1) # id жанра
 
 class BookOutSchema(BaseModel):
     """Схема валидации книги для возвращения данных клиенту"""
@@ -73,6 +77,7 @@ class BookOutSchema(BaseModel):
     year: int # Год издания
     pages: int # Количество страниц
     is_read: bool # Статус прочтения
+    genre: GenreOutSchema | None # Внутри поля вложенная схема GenreOutSchema
 
     # Обращение Pydantic к ORM атрибутам модели
     model_config = ConfigDict(from_attributes=True)

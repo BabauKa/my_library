@@ -9,6 +9,7 @@ from crud.books import (
     get_books,
     update_book,
 )
+from crud.genres import get_genre_by_id
 from database import SessionDep
 from schemas.books import BookAddSchema, BookOutSchema, BookUpdateSchema
 from utils import book_to_csv
@@ -38,6 +39,15 @@ async def add_book(
     Returns:
         BookOutSchema: Данные в формате JSON соответствующие Pydantic-схеме BookOutSchema
     """
+    # Проверка существует ли такой жанр в базе данных
+    if book_data.genre_id is not None:
+        genre = await get_genre_by_id(session, book_data.genre_id)
+        if genre is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Жанр с таким id {book_data.genre_id!r} не найден",
+            )
+
     # Если при добавлении книги обнаружится, что нарушена уникальность
     # SQLAlchemy выбросит исключение IntegrityError
     try:
@@ -63,6 +73,7 @@ async def get_all_books(
     limit: int | None = None,
     offset: int | None = None,
     is_read: bool | None = None,
+    genre_id: int | None = None,
 ) -> list[BookOutSchema]:
     """Эндпоинт получает список всех книг с опциональной фильтрацией по названию и лимитом
 
@@ -81,7 +92,8 @@ async def get_all_books(
         title=title,
         limit=limit,
         offset=offset,
-        is_read=is_read
+        is_read=is_read,
+        genre_id=genre_id,
     )
     
     return [BookOutSchema.model_validate(book) for book in all_books]
@@ -158,6 +170,15 @@ async def complete_update_book(
     Returns:
         BookOutSchema: Данные в формате JSON соответствующие Pydantic-схеме BookOutSchema
     """
+    # Проверка существует ли такой жанр в базе данных
+    if book_data.genre_id is not None:
+        genre = await get_genre_by_id(session, book_data.genre_id)
+        if genre is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Жанр с таким id {book_data.genre_id!r} не найден",
+            )
+
     try:
         new_book_data = await update_book(session, book_id, book_data)
     except IntegrityError as err:
@@ -193,6 +214,15 @@ async def partial_update_book(
     Returns:
         BookOutSchema: Данные в формате JSON соответствующие Pydantic-схеме BookOutSchema
     """
+    # Проверка существует ли такой жанр в базе данных
+    if book_data.genre_id is not None:
+        genre = await get_genre_by_id(session, book_data.genre_id)
+        if genre is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Жанр с таким id {book_data.genre_id!r} не найден",
+            )
+
     try:
         new_book_data = await update_book(session, book_id, book_data)
     except IntegrityError as err:
