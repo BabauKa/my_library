@@ -85,6 +85,8 @@ async def get_all_books(
         limit (int | None, optional): Ограничение по количеству возвращаемых книг. По умолчанию `None`
         offset (int | None, optional): Пропуск указанного количества строк. По умолчанию `None`
         is_read (bool | None, optional): Фильтр по статусу прочтения. По умолчанию `None`
+        genre_id (int | None, optional): Идентификационный номер жанра. По умолчанию `None`
+        order_by (COLUMN_FIELD, optional):Сортировка по колонкам модели. По умолчанию "id"
 
     Returns:
         list[BookOutSchema]: Список Pydantic-схем книг для передачи клиенту в формате JSON

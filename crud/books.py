@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from typing import Literal
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,6 +8,16 @@ from sqlalchemy.orm import selectinload
 from models.books import BookModel
 from schemas.books import BookAddSchema, BookUpdateSchema
 
+# Разрешенные 
+COLUMN_FIELD = Literal["id", "title", "author", "year", "pages", "created_at"]
+ORDER_BY_COLUMN = {
+    "id": BookModel.id,
+    "title": BookModel.title,
+    "author": BookModel.author,
+    "year": BookModel.year,
+    "pages": BookModel.pages,
+    "created_at": BookModel.created_at,
+}
 
 async def create_book(session: AsyncSession, book_data: BookAddSchema) -> BookModel:
     """Функция создание книги с заполнением информацией о ней в базу данных
@@ -101,6 +112,7 @@ async def get_books(
     offset: int | None = None,
     is_read: bool | None = None,
     genre_id: int | None = None,
+    order_by: COLUMN_FIELD = "id",
 ) -> Sequence[BookModel]:
     """Функция возвращает все книги с возможностью фильтрации и пагинации
 
@@ -110,10 +122,12 @@ async def get_books(
         limit (int | None, optional): Ограничение на вывод количества книг. По умолчанию `None`
         offset (int | None, optional): Пропуск указанного количества строк. По умолчанию `None`
         is_read (bool | None, optional): Фильтр по статусу прочтения. По умолчанию `None`
+        genre_id (int | None, optional): Идентификационный номер жанра. По умолчанию `None`
+        order_by (COLUMN_FIELD, optional): Сортировка по колонкам модели. По умолчанию "id"
 
     Returns:
         Sequence[BookModel]: Коллекция объектов BookModel
-    """    
+    """
     stmt = select(BookModel).options(selectinload(BookModel.genre))
 
     # Поиск по подстрочке, которая содержит title
@@ -135,7 +149,8 @@ async def get_books(
     # Сортировка
     # SQLite не гарантирует сортировку по порядку, особенно по id
     # Поэтому БД нужно явно указать сортировку
-    stmt = stmt.order_by(BookModel.id)
+    column = ORDER_BY_COLUMN.get(order_by, BookModel.id)
+    stmt = stmt.order_by(column)
 
     # offset - это пропуск указанного количества строк
     # Например, для получения строк с 21 по 30 (пропустить первые 20)
