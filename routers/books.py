@@ -1,8 +1,9 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import IntegrityError
 
 from crud.books import (
+    COLUMN_FIELD,
     create_book,
     delete_book,
     get_book_by_id,
@@ -12,7 +13,7 @@ from crud.books import (
 from crud.genres import get_genre_by_id
 from database import SessionDep
 from schemas.books import BookAddSchema, BookOutSchema, BookUpdateSchema
-from utils import book_to_csv
+from utils import book_to_csv, csv_to_book
 
 book_router = APIRouter(
     prefix="/books",
@@ -74,6 +75,7 @@ async def get_all_books(
     offset: int | None = None,
     is_read: bool | None = None,
     genre_id: int | None = None,
+    order_by: COLUMN_FIELD = "id",
 ) -> list[BookOutSchema]:
     """Эндпоинт получает список всех книг с опциональной фильтрацией по названию и лимитом
 
@@ -94,6 +96,7 @@ async def get_all_books(
         offset=offset,
         is_read=is_read,
         genre_id=genre_id,
+        order_by=order_by,
     )
     
     return [BookOutSchema.model_validate(book) for book in all_books]
@@ -123,6 +126,45 @@ async def export_book_data(session: SessionDep) -> StreamingResponse:
             "Content-Disposition": 'attachment; filename="my_library.csv"'
         },
     )
+
+@book_router.post("/import", status_code=status.HTTP_202_ACCEPTED)
+async def import_book_data(
+    file: UploadFile,
+    background_tasks: BackgroundTasks,
+) -> dict[str, str]:
+    """Эндпоинт получает файл, читает и отдает фоновой задачи на импортирование данных в базу данных
+
+    Args:
+        file (UploadFile): Файл для импортирования в базу данных
+        background_tasks (BackgroundTasks): Фоновая задача для обработки файла
+
+    Raises:
+        HTTPException: Передан пустой файл или не файл csv формата - статус-код 400 BAD REQUEST
+
+    Returns:
+        dict[str, str]: Сообщение, что файл принят в работу
+    """
+    # Если имя файла не None или не заканчивается на .csv - ошибка, статус-код 400
+    if not file.filename or not file.filename.endswith(".csv"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Требуется формат файла .csv",
+        )
+
+    # Чтение файла и получение сырых байтов
+    file_data = await file.read()
+    # Декодирование. Перевод в строку
+    try:
+        csv_text = file_data.decode("utf-8-sig")
+    except UnicodeDecodeError as err:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Файл должен быть в кодировке UTF-8",
+        ) from err
+
+    # Добавление в фоновую задачу
+    background_tasks.add_task(csv_to_book, csv_text)
+    return {"status": "Файл принят в обработку"}
 
 @book_router.get("/{book_id}", status_code=status.HTTP_200_OK)
 async def get_book(
